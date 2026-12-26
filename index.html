@@ -2,64 +2,103 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+  <link rel="icon" href="data:,">
   <title>9ft Billiards Layout Editor</title>
   <style>
-    * { box-sizing: border-box; touch-action: manipulation; }
-    
-    html {
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      background: #121212;
+    :root {
+      color-scheme: light dark;
+      /* Apple HIG semantic colors (light) */
+      --bg: #f2f2f7;                    /* systemGroupedBackground */
+      --label: #000000;
+      --secondary-label: #3c3c43;       /* 濃いめに寄せてコントラスト確保 */
+      --separator: rgba(60, 60, 67, 0.18);
+      --material: rgba(255, 255, 255, 0.72);
+      --material-border: rgba(60, 60, 67, 0.14);
+      --fill: rgba(120, 120, 128, 0.12);        /* tertiarySystemFill 相当 */
+      --fill-strong: rgba(120, 120, 128, 0.2);
+      --accent: #0062cc;                /* systemBlue を文字コントラスト用に調整 */
+      --switch-on: #248a3d;             /* accessible green */
+      --destructive: #c81e1e;
+      --destructive-fill: rgba(255, 59, 48, 0.12);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+      --table-w: min(94vw, calc((100dvh - 250px) * (50 / 27)), 720px);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --label: #ffffff;
+        --secondary-label: #c7c7cc;
+        --separator: rgba(84, 84, 88, 0.4);
+        --material: rgba(28, 28, 30, 0.72);
+        --material-border: rgba(84, 84, 88, 0.45);
+        --fill: rgba(120, 120, 128, 0.24);
+        --fill-strong: rgba(120, 120, 128, 0.36);
+        --accent: #66b3ff;
+        --switch-on: #30d158;
+        --destructive: #ff6961;
+        --destructive-fill: rgba(255, 69, 58, 0.18);
+        --shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      }
     }
 
+    * { box-sizing: border-box; touch-action: manipulation; }
+
+    html, body { margin: 0; padding: 0; }
+
     body {
-      width: 100%;
-      min-height: 100vh;
       min-height: 100dvh;
-      margin: 0;
-      padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
-      background: #121212;
-      font-family: sans-serif;
-      color: white;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(10px, env(safe-area-inset-right))
+        calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 12px)
+        max(10px, env(safe-area-inset-left));
+      background: var(--bg);
+      color: var(--label);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans",
+        "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      -webkit-font-smoothing: antialiased;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      overflow-y: auto;
+      gap: 10px;
       overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
       position: relative;
     }
 
-    h1 {
-      font-size: 1rem;
-      margin: 2px 0 6px;
-      color: #ddd;
-      text-align: center;
-      flex-shrink: 0;
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; margin: -1px;
+      clip-path: inset(50%); overflow: hidden; white-space: nowrap;
     }
 
-    /* 木目調レール（木枠全体の比率 50:27） */
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button, select, input { font: inherit; color: inherit; }
+    button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+    /* ===== 台（描画・寸法・座標系は既存版のまま） ===== */
     .wood-rail {
-      width: min(94vw, calc((100dvh - 130px) * (50 / 27)));
-      max-width: 720px;
+      width: var(--table-w);
       aspect-ratio: 50 / 27;
       background: #3e2312;
       background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 10px);
       border-radius: 10px;
       padding: 4%;
       position: relative;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.8), inset 0 0 10px rgba(0,0,0,0.9);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45), inset 0 0 10px rgba(0,0,0,0.9);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
-    /* プレイエリア（ラシャ）のアスペクト比 2 : 1 */
     #table-canvas {
       width: 100%;
       aspect-ratio: 2 / 1;
@@ -72,61 +111,45 @@
     }
 
     .cushion-shadow {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
+      position: absolute; inset: 0; pointer-events: none;
       box-shadow: inset 0 0 8px rgba(0,0,0,0.5);
-      z-index: 3;
-      border-radius: 2px;
+      z-index: 3; border-radius: 2px;
     }
 
     .grid-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
+      position: absolute; inset: 0; pointer-events: none;
       background-size: calc(100% / 16) calc(100% / 8);
-      background-image: 
+      background-image:
         linear-gradient(to right, rgba(255,255,255,0.18) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(255,255,255,0.18) 1px, transparent 1px);
       z-index: 2;
     }
 
     .table-spot {
-      position: absolute;
-      width: 5px;
-      height: 5px;
-      background: #ffffff;
-      border-radius: 50%;
+      position: absolute; width: 5px; height: 5px;
+      background: #ffffff; border-radius: 50%;
       transform: translate(-50%, -50%);
       box-shadow: 0 0 2px rgba(0,0,0,0.6);
-      pointer-events: none;
-      z-index: 3;
+      pointer-events: none; z-index: 3;
     }
     .head-spot { left: 25%; top: 50%; }
     .foot-spot { left: 75%; top: 50%; }
 
     .diamond {
-      position: absolute;
-      width: 5px;
-      height: 5px;
+      position: absolute; width: 5px; height: 5px;
       background: #ffffff;
       transform: translate(-50%, -50%) rotate(45deg);
       box-shadow: 0 0 2px rgba(0,0,0,0.8);
-      z-index: 15;
-      pointer-events: none;
+      z-index: 15; pointer-events: none;
     }
 
     .pocket {
-      position: absolute;
-      background: #0a0a0a;
-      border-radius: 50%;
+      position: absolute; background: #0a0a0a; border-radius: 50%;
       box-shadow: inset 0 0 8px #000000, 0 0 3px rgba(0,0,0,0.8);
-      z-index: 1;
-      transform: translate(-50%, -50%);
+      z-index: 1; transform: translate(-50%, -50%);
     }
     .pocket.corner { width: 8.5%; aspect-ratio: 1; }
     .pocket.side { width: 7.5%; aspect-ratio: 1; }
-
     .p-tl { top: -1%; left: -1%; }
     .p-tr { top: -1%; left: 101%; }
     .p-bl { top: 101%; left: -1%; }
@@ -136,18 +159,21 @@
 
     .ball {
       width: 5.5%; aspect-ratio: 1; border-radius: 50%; position: absolute;
-      transform: translate(-50%, -50%); cursor: grab; display: flex; align-items: center; justify-content: center;
-      font-weight: bold; font-size: 0.7rem; user-select: none; box-shadow: 2px 2px 4px rgba(0,0,0,0.5); z-index: 10;
-      touch-action: none;
+      transform: translate(-50%, -50%); cursor: grab;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.7rem; user-select: none;
+      -webkit-user-select: none;
+      box-shadow: 2px 2px 4px rgba(0,0,0,0.5); z-index: 10;
+      touch-action: none; border: none; padding: 0;
       will-change: left, top;
       transition: left 0.1s ease-out, top 0.1s ease-out;
     }
-
+    /* 見た目は変えず、タップ対象だけ44px相当に広げる */
+    .ball::after {
+      content: ""; position: absolute; inset: -14px; border-radius: 50%;
+    }
     .ball.is-dragging {
-      transition: none !important;
-      scale: 1.15;
-      z-index: 100;
-      cursor: grabbing;
+      transition: none; scale: 1.15; z-index: 100; cursor: grabbing;
     }
 
     .b-0 { background: #ffffff; color: #000; }
@@ -161,339 +187,399 @@
     .b-8 { background: #111111; color: #fff; border: 1px solid #444; }
     .b-9 { background: repeating-linear-gradient(0deg, #f1c40f, #f1c40f 35%, #fff 35%, #fff 65%, #f1c40f 65%); color: #000; }
 
-    /* パネルヘッダー共通スタイル */
-    .panel-header {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-      padding-bottom: 3px;
-      border-bottom: 1px solid #444;
-    }
-    .panel-title { font-size: 0.65rem; color: #ccc; font-weight: bold; }
-    .close-btn {
-      background: transparent !important;
-      border: none !important;
-      color: #aaa !important;
-      font-size: 0.85rem !important;
-      padding: 0 4px !important;
-      cursor: pointer;
-      line-height: 1;
-      width: auto !important;
-    }
-    .close-btn:active { color: #fff !important; }
-
-    .rack-container {
-      margin-top: 6px;
-      width: min(94vw, calc((100dvh - 130px) * (50 / 27)));
-      max-width: 720px;
-      background: #222;
-      border: 1px solid #444;
-      border-radius: 6px;
-      padding: 6px 8px;
-      box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
+    /* ===== 操作部（半透明マテリアル） ===== */
+    .panel {
+      width: var(--table-w);
+      background: var(--material);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      border: 0.5px solid var(--material-border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 8px 14px 12px;
       flex-shrink: 0;
     }
-    /* 縦画面時はパネルヘッダーを非表示 */
-    .rack-container .panel-header { display: none; }
 
-    .rack-title { font-size: 0.72rem; color: #aaa; margin-bottom: 3px; text-align: center; }
-    #ball-rack { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 28px; align-items: center; }
-    .rack-ball { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.68rem; cursor: pointer; box-shadow: 1px 1px 3px rgba(0,0,0,0.4); user-select: none; }
-
-    .controls { margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; flex-shrink: 0; }
-    .controls .panel-header { display: none; }
-
-    .toggle-label {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      background: #2a2a2a;
-      border: 1px solid #444;
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      font-weight: bold;
-      cursor: pointer;
-      user-select: none;
+    .panel-header {
+      display: none;
+      align-items: center; justify-content: space-between;
+      min-height: 44px;
+      border-bottom: 0.5px solid var(--separator);
+      margin-bottom: 6px;
     }
-    .toggle-label input { accent-color: #27ae60; width: 13px; height: 13px; cursor: pointer; }
-    select {
-      background: #333;
-      color: #fff;
-      border: 1px solid #555;
-      padding: 2px 5px;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      outline: none;
+    .panel-title { font-size: 13px; font-weight: 600; color: var(--secondary-label); }
+    .close-btn {
+      width: 44px; height: 44px; border: none; border-radius: 50%;
+      background: transparent; color: var(--secondary-label);
+      font-size: 17px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
     }
-    button { padding: 4px 10px; font-size: 0.75rem; border: none; border-radius: 4px; background: #c0392b; color: white; cursor: pointer; font-weight: bold; }
-    button:active { opacity: 0.8; }
+    .close-btn:active { background: var(--fill-strong); }
 
-    /* 横画面用のトリガーボタン */
+    .rack-title {
+      font-size: 13px; font-weight: 600; color: var(--secondary-label);
+      text-align: center; margin: 4px 0 6px;
+    }
+    #ball-rack {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      justify-content: center; align-items: center; min-height: 44px;
+    }
+    .rack-ball {
+      width: 44px; height: 44px; border-radius: 50%; border: none; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 15px; user-select: none;
+      -webkit-user-select: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.35), inset 0 0 0 0.5px rgba(0,0,0,0.12);
+    }
+    .rack-ball:active { scale: 0.94; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 6px 14px;
+      align-items: center; justify-content: center;
+    }
+    .controls .panel-header { flex-basis: 100%; }
+
+    .toggle-label, .select-label {
+      display: flex; align-items: center; gap: 10px;
+      min-height: 44px; padding: 2px 2px;
+      font-size: 15px; font-weight: 500;
+      cursor: pointer; user-select: none; -webkit-user-select: none;
+    }
+
+    /* iOS風スイッチ */
+    .toggle-label input {
+      appearance: none; -webkit-appearance: none;
+      width: 51px; height: 31px; border-radius: 999px; flex-shrink: 0;
+      background: var(--fill-strong);
+      position: relative; cursor: pointer; margin: 0;
+      transition: background-color 0.2s ease;
+    }
+    .toggle-label input::before {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 27px; height: 27px; border-radius: 50%;
+      background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      transition: transform 0.2s ease;
+    }
+    .toggle-label input:checked { background: var(--switch-on); }
+    .toggle-label input:checked::before { transform: translateX(20px); }
+
+    .select-label select {
+      min-height: 44px; padding: 8px 30px 8px 12px;
+      border: none; border-radius: 10px;
+      background: var(--fill); color: var(--accent);
+      font-size: 15px; font-weight: 500; cursor: pointer;
+    }
+
+    .reset-btn {
+      min-height: 44px; padding: 10px 18px;
+      border: none; border-radius: 999px;
+      background: var(--destructive-fill); color: var(--destructive);
+      font-size: 15px; font-weight: 600;
+    }
+    .reset-btn:active { filter: brightness(0.92); }
+
+    /* 横画面用ドロワーボタン（縦画面では非表示） */
     .drawer-btn { display: none; }
 
-    /* 横画面時のスタイル */
+    /* ===== 横画面：台を最大化し、操作部は左右ドロワー ===== */
     @media (orientation: landscape) {
       body {
-        justify-content: center;
-        align-items: center;
         overflow: hidden;
-        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        padding:
+          env(safe-area-inset-top) env(safe-area-inset-right)
+          max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))
+          env(safe-area-inset-left);
       }
 
-      h1 { display: none; }
-
-      /* 台（画面全体限界まで最大化） */
       .wood-rail {
-        --avail-w: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right));
-        --avail-h: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-        
+        --avail-w: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+        --avail-h: calc(100dvh - env(safe-area-inset-top)
+          - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) - 16px);
         width: min(var(--avail-w), calc(var(--avail-h) * (50 / 27)));
-        max-width: none;
         margin: auto;
         z-index: 1;
       }
 
-      /* 横画面用開くボタン */
       .drawer-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        z-index: 30;
-        background: rgba(40, 40, 40, 0.85);
-        color: #fff;
-        border: 1px solid #666;
-        padding: 8px 6px;
-        font-size: 0.65rem;
-        font-weight: bold;
-        border-radius: 6px;
-        cursor: pointer;
-        backdrop-filter: blur(4px);
-        box-shadow: 0 2px 8px rgba(0,0,0,0.6);
-        user-select: none;
+        display: flex; align-items: center; gap: 4px;
+        position: absolute; top: 50%; transform: translateY(-50%);
+        z-index: 30; min-width: 44px; min-height: 44px;
+        padding: 10px 12px;
+        background: var(--material);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        backdrop-filter: blur(20px) saturate(180%);
+        border: 0.5px solid var(--material-border);
+        border-radius: 999px; box-shadow: var(--shadow);
+        color: var(--label); font-size: 14px; font-weight: 600;
+        user-select: none; -webkit-user-select: none;
       }
+      .drawer-btn .chevron { color: var(--accent); font-weight: 700; }
+      #btn-toggle-rack { left: max(8px, env(safe-area-inset-left)); }
+      #btn-toggle-controls { right: max(8px, env(safe-area-inset-right)); }
+      .drawer-btn[aria-expanded="true"] { display: none; }
 
-      #btn-toggle-rack { left: max(4px, env(safe-area-inset-left)); }
-      #btn-toggle-controls { right: max(4px, env(safe-area-inset-right)); }
+      .panel {
+        position: absolute; top: 50%; z-index: 20;
+        max-height: calc(100dvh - 16px); overflow-y: auto;
+        visibility: hidden;
+        transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0.3s;
+      }
+      .panel.is-open { visibility: visible; }
+      .panel-header { display: flex; }
+      .rack-title { display: none; }
 
-      /* パネル内ヘッダーを横画面時のみ表示 */
-      .rack-container .panel-header,
-      .controls .panel-header {
-        display: flex;
+      #rack-panel {
+        left: max(8px, env(safe-area-inset-left));
+        width: 124px; padding: 4px 10px 12px;
+        transform: translateY(-50%) translateX(calc(-100% - 16px));
       }
-      .rack-title { display: none; } /* 縦画面用の重複タイトルを消す */
+      #rack-panel.is-open { transform: translateY(-50%) translateX(0); }
 
-      /* 左スライドパネル（ボールラック） */
-      .rack-container {
-        position: absolute;
-        left: max(4px, env(safe-area-inset-left));
-        top: 50%;
-        transform: translateY(-50%) translateX(-130%);
-        transition: transform 0.25s cubic-bezier(0.1, 0.9, 0.2, 1);
-        width: 80px;
-        margin-top: 0;
-        padding: 6px 5px;
-        background: rgba(25, 25, 25, 0.94);
-        backdrop-filter: blur(8px);
-        box-shadow: 0 4px 16px rgba(0,0,0,0.7);
-        border: 1px solid #555;
-        z-index: 20;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+      #controls-panel {
+        right: max(8px, env(safe-area-inset-right));
+        width: 228px; padding: 4px 12px 12px;
+        flex-direction: column; align-items: stretch; flex-wrap: nowrap;
+        transform: translateY(-50%) translateX(calc(100% + 16px));
       }
-      .rack-container.is-open {
-        transform: translateY(-50%) translateX(0);
-      }
-      #ball-rack { width: 100%; gap: 4px; justify-content: center; }
-      .rack-ball { width: 22px; height: 22px; font-size: 0.6rem; }
+      #controls-panel.is-open { transform: translateY(-50%) translateX(0); }
+      #controls-panel .toggle-label,
+      #controls-panel .select-label { justify-content: space-between; }
+      #controls-panel .select-label span { flex-shrink: 0; white-space: nowrap; }
+      #controls-panel select { flex: 1; min-width: 0; }
+    }
 
-      /* 右スライドパネル（設定操作） */
-      .controls {
-        position: absolute;
-        right: max(4px, env(safe-area-inset-right));
-        top: 50%;
-        transform: translateY(-50%) translateX(130%);
-        transition: transform 0.25s cubic-bezier(0.1, 0.9, 0.2, 1);
-        width: 115px;
-        margin-top: 0;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
-        background: rgba(25, 25, 25, 0.94);
-        backdrop-filter: blur(8px);
-        padding: 6px;
-        border-radius: 6px;
-        border: 1px solid #555;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.7);
-        z-index: 20;
+    @media (prefers-reduced-motion: reduce) {
+      .ball, .panel, .toggle-label input, .toggle-label input::before {
+        transition: none;
       }
-      .controls.is-open {
-        transform: translateY(-50%) translateX(0);
-      }
-      .toggle-label {
-        font-size: 0.65rem;
-        padding: 3px 5px;
-        justify-content: space-between;
-      }
-      select {
-        font-size: 0.65rem;
-        width: 100%;
-      }
-      button {
-        font-size: 0.65rem;
-        padding: 4px 5px;
-        width: 100%;
-      }
+      .rack-ball:active { scale: none; }
     }
   </style>
 </head>
 <body>
 
-  <h1>9ft Billiards Layout Editor</h1>
+  <h1 class="sr-only">9ft Billiards Layout Editor</h1>
 
-  <!-- 横画面用開くボタン -->
-  <div class="drawer-btn" id="btn-toggle-rack" onclick="toggleRack()">ラック ❯</div>
-  <div class="drawer-btn" id="btn-toggle-controls" onclick="toggleControls()">❮ 設定</div>
+  <!-- 横画面用ドロワーボタン -->
+  <button type="button" class="drawer-btn" id="btn-toggle-rack"
+          aria-expanded="false" aria-controls="rack-panel">
+    ラック<span class="chevron" aria-hidden="true">›</span>
+  </button>
+  <button type="button" class="drawer-btn" id="btn-toggle-controls"
+          aria-expanded="false" aria-controls="controls-panel">
+    <span class="chevron" aria-hidden="true">‹</span>設定
+  </button>
 
   <div class="wood-rail" id="wood-rail">
-    <div id="table-canvas">
-      <div id="diamonds-layer"></div>
-      <div class="cushion-shadow"></div>
-      <div class="grid-overlay" id="grid-overlay"></div>
-      
-      <div class="table-spot head-spot"></div>
-      <div class="table-spot foot-spot"></div>
+    <div id="table-canvas" role="group"
+         aria-label="ビリヤード台。球をドラッグして配置できます。台の外へ大きく引くとラックに戻ります。">
+      <div id="diamonds-layer" aria-hidden="true"></div>
+      <div class="cushion-shadow" aria-hidden="true"></div>
+      <div class="grid-overlay" id="grid-overlay" aria-hidden="true"></div>
 
-      <div class="pocket corner p-tl"></div>
-      <div class="pocket side p-tc"></div>
-      <div class="pocket corner p-tr"></div>
-      <div class="pocket corner p-bl"></div>
-      <div class="pocket side p-bc"></div>
-      <div class="pocket corner p-br"></div>
+      <div class="table-spot head-spot" aria-hidden="true"></div>
+      <div class="table-spot foot-spot" aria-hidden="true"></div>
+
+      <div class="pocket corner p-tl" aria-hidden="true"></div>
+      <div class="pocket side p-tc" aria-hidden="true"></div>
+      <div class="pocket corner p-tr" aria-hidden="true"></div>
+      <div class="pocket corner p-bl" aria-hidden="true"></div>
+      <div class="pocket side p-bc" aria-hidden="true"></div>
+      <div class="pocket corner p-br" aria-hidden="true"></div>
     </div>
   </div>
 
   <!-- ボールラックパネル -->
-  <div class="rack-container" id="rack-panel">
+  <section class="panel" id="rack-panel" aria-label="ボールラック">
     <div class="panel-header">
       <span class="panel-title">ラック</span>
-      <button class="close-btn" onclick="toggleRack()">✕</button>
+      <button type="button" class="close-btn" data-close="rack" aria-label="ラックを閉じる">✕</button>
     </div>
     <div class="rack-title">ボールラック</div>
     <div id="ball-rack"></div>
-  </div>
+  </section>
 
   <!-- 設定パネル -->
-  <div class="controls" id="controls-panel">
+  <section class="panel controls" id="controls-panel" aria-label="設定・操作">
     <div class="panel-header">
       <span class="panel-title">設定・操作</span>
-      <button class="close-btn" onclick="toggleControls()">✕</button>
+      <button type="button" class="close-btn" data-close="controls" aria-label="設定を閉じる">✕</button>
     </div>
 
     <label class="toggle-label">
-      <input type="checkbox" id="snap-toggle" onchange="toggleSnap(this.checked)">
       <span>グリッド吸着</span>
+      <input type="checkbox" id="snap-toggle">
     </label>
 
-    <label class="toggle-label">
-      <span>精度:</span>
-      <select id="grid-density" onchange="updateGridDensity(this.value)">
+    <label class="select-label">
+      <span>精度</span>
+      <select id="grid-density">
         <option value="1">1ダイヤ (8×4)</option>
         <option value="0.5" selected>0.5ダイヤ (16×8)</option>
         <option value="0.25">0.25ダイヤ (32×16)</option>
       </select>
     </label>
 
-    <button onclick="resetToDefault()">初期配置に戻す</button>
-  </div>
+    <button type="button" class="reset-btn" id="reset-btn">初期配置に戻す</button>
+  </section>
+
+  <p class="sr-only" id="status" aria-live="polite"></p>
 
   <script>
     const tableCanvas = document.getElementById('table-canvas');
-    const diamondsLayer = document.getElementById('diamonds-layer');
     const gridOverlay = document.getElementById('grid-overlay');
     const ballRack = document.getElementById('ball-rack');
-    const rackPanel = document.getElementById('rack-panel');
-    const controlsPanel = document.getElementById('controls-panel');
-    const btnToggleRack = document.getElementById('btn-toggle-rack');
-    const btnToggleControls = document.getElementById('btn-toggle-controls');
-    
+    const statusEl = document.getElementById('status');
+    const snapToggle = document.getElementById('snap-toggle');
+    const densitySelect = document.getElementById('grid-density');
+
+    const panels = {
+      rack: {
+        panel: document.getElementById('rack-panel'),
+        button: document.getElementById('btn-toggle-rack')
+      },
+      controls: {
+        panel: document.getElementById('controls-panel'),
+        button: document.getElementById('btn-toggle-controls')
+      }
+    };
+
     let activeBall = null;
+    let activePointerId = null;
     let isSnapEnabled = false;
     let gridStep = 0.5;
-
     let rAFId = null;
     let targetPos = { x: 0, y: 0, rawX: 0, rawY: 0 };
 
     const ballConfigs = [
-      { id: 0, text: '手', class: 'b-0' }, { id: 1, text: '1', class: 'b-1' }, { id: 2, text: '2', class: 'b-2' }, { id: 3, text: '3', class: 'b-3' },
-      { id: 4, text: '4', class: 'b-4' }, { id: 5, text: '5', class: 'b-5' }, { id: 6, text: '6', class: 'b-6' }, { id: 7, text: '7', class: 'b-7' },
-      { id: 8, text: '8', class: 'b-8' }, { id: 9, text: '9', class: 'b-9' }
+      { id: 0, text: '手', name: '手球', class: 'b-0' },
+      { id: 1, text: '1', name: '1番ボール', class: 'b-1' },
+      { id: 2, text: '2', name: '2番ボール', class: 'b-2' },
+      { id: 3, text: '3', name: '3番ボール', class: 'b-3' },
+      { id: 4, text: '4', name: '4番ボール', class: 'b-4' },
+      { id: 5, text: '5', name: '5番ボール', class: 'b-5' },
+      { id: 6, text: '6', name: '6番ボール', class: 'b-6' },
+      { id: 7, text: '7', name: '7番ボール', class: 'b-7' },
+      { id: 8, text: '8', name: '8番ボール', class: 'b-8' },
+      { id: 9, text: '9', name: '9番ボール', class: 'b-9' }
     ];
 
-    /* パネル開閉関数（パネルが開いた時は外側ボタンを自動非表示） */
-    function toggleRack() {
-      const isOpen = rackPanel.classList.toggle('is-open');
-      btnToggleRack.style.display = isOpen ? 'none' : 'flex';
-    }
+    function announce(message) { statusEl.textContent = message; }
 
-    function toggleControls() {
-      const isOpen = controlsPanel.classList.toggle('is-open');
-      btnToggleControls.style.display = isOpen ? 'none' : 'flex';
+    /* パネル開閉（開いている間は外側ボタンを隠す。既存挙動） */
+    function setPanelOpen(key, open) {
+      const { panel, button } = panels[key];
+      panel.classList.toggle('is-open', open);
+      button.setAttribute('aria-expanded', String(open));
     }
+    for (const key of Object.keys(panels)) {
+      panels[key].button.addEventListener('click', () => setPanelOpen(key, true));
+    }
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.close;
+        setPanelOpen(key, false);
+        panels[key].button.focus();
+      });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      for (const key of Object.keys(panels)) {
+        if (panels[key].panel.classList.contains('is-open')) {
+          setPanelOpen(key, false);
+          panels[key].button.focus();
+        }
+      }
+    });
 
     function createDiamonds() {
-      diamondsLayer.innerHTML = '';
-
+      const layer = document.getElementById('diamonds-layer');
+      const add = (x, y) => {
+        const d = document.createElement('div');
+        d.className = 'diamond';
+        d.style.left = x;
+        d.style.top = y;
+        layer.appendChild(d);
+      };
       for (let i = 1; i < 8; i++) {
-        const xPct = (100 / 8) * i;
-        addDiamond(diamondsLayer, `${xPct}%`, '-7px');
-        addDiamond(diamondsLayer, `${xPct}%`, 'calc(100% + 7px)');
+        add(`${(100 / 8) * i}%`, '-7px');
+        add(`${(100 / 8) * i}%`, 'calc(100% + 7px)');
       }
       for (let i = 1; i < 4; i++) {
-        const yPct = (100 / 4) * i;
-        addDiamond(diamondsLayer, '-7px', `${yPct}%`);
-        addDiamond(diamondsLayer, 'calc(100% + 7px)', `${yPct}%`);
+        add('-7px', `${(100 / 4) * i}%`);
+        add('calc(100% + 7px)', `${(100 / 4) * i}%`);
       }
-    }
-
-    function addDiamond(container, x, y) {
-      const diamond = document.createElement('div');
-      diamond.className = 'diamond';
-      diamond.style.left = x;
-      diamond.style.top = y;
-      container.appendChild(diamond);
-    }
-
-    function toggleSnap(enabled) { isSnapEnabled = enabled; }
-
-    function updateGridDensity(value) {
-      gridStep = parseFloat(value);
-      const cols = 8 / gridStep;
-      const rows = 4 / gridStep;
-      gridOverlay.style.backgroundSize = `calc(100% / ${cols}) calc(100% / ${rows})`;
     }
 
     function getSnappedPosition(x, y) {
-      const cols = 8 / gridStep;
-      const rows = 4 / gridStep;
-      const stepX = 100 / cols;
-      const stepY = 100 / rows;
+      const stepX = 100 / (8 / gridStep);
+      const stepY = 100 / (4 / gridStep);
       return {
         x: Math.round(x / stepX) * stepX,
         y: Math.round(y / stepY) * stepY
       };
     }
 
-    function init() {
-      createDiamonds();
-      updateGridDensity(document.getElementById('grid-density').value);
-      resetToDefault();
+    function ballLabel(conf, x, y) {
+      return `${conf.name}。左から${(x / 12.5).toFixed(2)}ダイヤ、` +
+        `上から${(y / 25).toFixed(2)}ダイヤ。ドラッグ、または矢印キーで移動、Deleteキーでラックへ戻す`;
+    }
+
+    function applyPosition(ball, x, y) {
+      ball.style.left = `${x}%`;
+      ball.style.top = `${y}%`;
+      const conf = ballConfigs[Number(ball.dataset.id)];
+      ball.setAttribute('aria-label', ballLabel(conf, x, y));
+    }
+
+    function spawnBallOnTable(id, xPercent, yPercent) {
+      let ball = document.getElementById(`ball-${id}`);
+      if (!ball) {
+        const conf = ballConfigs[id];
+        ball = document.createElement('button');
+        ball.type = 'button';
+        ball.id = `ball-${id}`;
+        ball.className = `ball ${conf.class}`;
+        ball.textContent = conf.text;
+        ball.dataset.id = id;
+        ball.addEventListener('pointerdown', startDrag);
+        ball.addEventListener('pointermove', drag);
+        ball.addEventListener('pointerup', stopDrag);
+        ball.addEventListener('pointercancel', stopDrag);
+        ball.addEventListener('keydown', onBallKeydown);
+      }
+      if (isSnapEnabled) {
+        const snapped = getSnappedPosition(xPercent, yPercent);
+        xPercent = snapped.x;
+        yPercent = snapped.y;
+      }
+      applyPosition(ball, xPercent, yPercent);
+      tableCanvas.appendChild(ball);
+      renderRack();
+    }
+
+    function renderRack() {
+      ballRack.innerHTML = '';
+      for (const conf of ballConfigs) {
+        if (document.getElementById(`ball-${conf.id}`)) continue;
+        const rackBall = document.createElement('button');
+        rackBall.type = 'button';
+        rackBall.className = `rack-ball ${conf.class}`;
+        rackBall.textContent = conf.text;
+        rackBall.setAttribute('aria-label', `${conf.name}を台の中央に追加`);
+        rackBall.addEventListener('click', () => {
+          spawnBallOnTable(conf.id, 50, 50);
+          announce(`${conf.name}を台の中央に追加しました`);
+        });
+        ballRack.appendChild(rackBall);
+      }
+    }
+
+    function removeBall(ball) {
+      const conf = ballConfigs[Number(ball.dataset.id)];
+      ball.remove();
+      renderRack();
+      announce(`${conf.name}をラックに戻しました`);
     }
 
     function resetToDefault() {
@@ -503,106 +589,45 @@
       renderRack();
     }
 
-    function spawnBallOnTable(id, xPercent, yPercent) {
-      let ball = document.getElementById(`ball-${id}`);
-      if (!ball) {
-        const conf = ballConfigs.find(b => b.id === id);
-        ball = document.createElement('div');
-        ball.id = `ball-${id}`;
-        ball.className = `ball ${conf.class}`;
-        ball.innerText = conf.text;
-        ball.dataset.id = id;
-        ball.addEventListener('mousedown', startDrag);
-        ball.addEventListener('touchstart', startDrag, { passive: false });
-      }
-
-      if (isSnapEnabled) {
-        const snapped = getSnappedPosition(xPercent, yPercent);
-        xPercent = snapped.x;
-        yPercent = snapped.y;
-      }
-
-      ball.style.left = `${xPercent}%`;
-      ball.style.top = `${yPercent}%`;
-      tableCanvas.appendChild(ball);
-      renderRack();
-    }
-
-    function renderRack() {
-      ballRack.innerHTML = '';
-      ballConfigs.forEach(conf => {
-        const isOnTable = document.getElementById(`ball-${conf.id}`);
-        if (!isOnTable) {
-          const rackBall = document.createElement('div');
-          rackBall.className = `rack-ball ${conf.class}`;
-          rackBall.innerText = conf.text;
-          rackBall.onclick = () => spawnBallOnTable(conf.id, 50, 50);
-          ballRack.appendChild(rackBall);
-        }
-      });
-    }
-
-    function startDrag(e) {
-      if (e.cancelable) e.preventDefault();
-      activeBall = e.target;
-      activeBall.classList.add('is-dragging');
-
-      updatePosition(e);
-
-      document.addEventListener('mousemove', drag, { passive: false });
-      document.addEventListener('touchmove', drag, { passive: false });
-      document.addEventListener('mouseup', stopDrag);
-      document.addEventListener('touchend', stopDrag);
-      document.addEventListener('touchcancel', stopDrag);
-    }
-
     function updatePosition(e) {
-      if (!activeBall) return;
       const rect = tableCanvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
-      let rawX = ((clientX - rect.left) / rect.width) * 100;
-      let rawY = ((clientY - rect.top) / rect.height) * 100;
-
-      let x = rawX;
-      let y = rawY;
-
+      const rawX = ((e.clientX - rect.left) / rect.width) * 100;
+      const rawY = ((e.clientY - rect.top) / rect.height) * 100;
+      let { x, y } = { x: rawX, y: rawY };
       if (isSnapEnabled) {
-        const snapped = getSnappedPosition(x, y);
-        x = snapped.x;
-        y = snapped.y;
+        ({ x, y } = getSnappedPosition(x, y));
       } else {
         x = Math.max(3, Math.min(97, x));
         y = Math.max(5, Math.min(95, y));
       }
-
       targetPos = { x, y, rawX, rawY };
     }
 
-    function drag(e) {
-      if (!activeBall) return;
-      if (e.cancelable) e.preventDefault();
-
+    function startDrag(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      activeBall = e.currentTarget;
+      activePointerId = e.pointerId;
+      activeBall.classList.add('is-dragging');
+      activeBall.setPointerCapture(e.pointerId);
       updatePosition(e);
+    }
 
-      if (targetPos.rawX < -8 || targetPos.rawX > 108 || targetPos.rawY < -12 || targetPos.rawY > 112) {
-        activeBall.remove();
+    function drag(e) {
+      if (!activeBall || e.pointerId !== activePointerId) return;
+      e.preventDefault();
+      updatePosition(e);
+      if (targetPos.rawX < -8 || targetPos.rawX > 108 ||
+          targetPos.rawY < -12 || targetPos.rawY > 112) {
+        const ball = activeBall;
         stopDrag();
-        renderRack();
+        removeBall(ball);
         return;
       }
-
-      if (!rAFId) {
-        rAFId = requestAnimationFrame(renderBall);
-      }
+      if (!rAFId) rAFId = requestAnimationFrame(renderBall);
     }
 
     function renderBall() {
-      if (activeBall) {
-        activeBall.style.left = `${targetPos.x}%`;
-        activeBall.style.top = `${targetPos.y}%`;
-      }
+      if (activeBall) applyPosition(activeBall, targetPos.x, targetPos.y);
       rAFId = null;
     }
 
@@ -610,19 +635,63 @@
       if (activeBall) {
         activeBall.classList.remove('is-dragging');
         activeBall = null;
+        activePointerId = null;
       }
       if (rAFId) {
         cancelAnimationFrame(rAFId);
         rAFId = null;
       }
-      document.removeEventListener('mousemove', drag);
-      document.removeEventListener('touchmove', drag);
-      document.removeEventListener('mouseup', stopDrag);
-      document.removeEventListener('touchend', stopDrag);
-      document.removeEventListener('touchcancel', stopDrag);
     }
 
-    window.onload = init;
+    /* キーボード操作：矢印で移動（吸着時は精度刻み）、Deleteでラックへ */
+    function onBallKeydown(e) {
+      const ball = e.currentTarget;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        removeBall(ball);
+        return;
+      }
+      const stepX = isSnapEnabled ? 12.5 * gridStep : 1;
+      const stepY = isSnapEnabled ? 25 * gridStep : 2;
+      const delta = {
+        ArrowLeft: [-stepX, 0], ArrowRight: [stepX, 0],
+        ArrowUp: [0, -stepY], ArrowDown: [0, stepY]
+      }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      let x = parseFloat(ball.style.left) + delta[0];
+      let y = parseFloat(ball.style.top) + delta[1];
+      if (isSnapEnabled) {
+        ({ x, y } = getSnappedPosition(x, y));
+        x = Math.max(0, Math.min(100, x));
+        y = Math.max(0, Math.min(100, y));
+      } else {
+        x = Math.max(3, Math.min(97, x));
+        y = Math.max(5, Math.min(95, y));
+      }
+      applyPosition(ball, x, y);
+    }
+
+    snapToggle.addEventListener('change', () => {
+      isSnapEnabled = snapToggle.checked;
+      announce(isSnapEnabled ? 'グリッド吸着をオンにしました' : 'グリッド吸着をオフにしました');
+    });
+
+    densitySelect.addEventListener('change', () => {
+      gridStep = parseFloat(densitySelect.value);
+      gridOverlay.style.backgroundSize =
+        `calc(100% / ${8 / gridStep}) calc(100% / ${4 / gridStep})`;
+      announce(`精度を${densitySelect.options[densitySelect.selectedIndex].text}にしました`);
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      resetToDefault();
+      announce('初期配置に戻しました');
+    });
+
+    createDiamonds();
+    gridStep = parseFloat(densitySelect.value);
+    resetToDefault();
   </script>
 </body>
 </html>
