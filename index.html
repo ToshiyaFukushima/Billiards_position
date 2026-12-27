@@ -29,6 +29,7 @@
       --fill: rgba(120, 120, 128, 0.12);        /* tertiarySystemFill 相当 */
       --fill-strong: rgba(120, 120, 128, 0.2);
       --accent: #0062cc;                /* systemBlue を文字コントラスト用に調整 */
+      --accent-fill: rgba(0, 98, 204, 0.12);
       --switch-on: #248a3d;             /* accessible green */
       --destructive: #c81e1e;
       --destructive-fill: rgba(255, 59, 48, 0.12);
@@ -46,6 +47,7 @@
         --fill: rgba(120, 120, 128, 0.24);
         --fill-strong: rgba(120, 120, 128, 0.36);
         --accent: #66b3ff;
+        --accent-fill: rgba(102, 179, 255, 0.18);
         --switch-on: #30d158;
         --destructive: #ff6961;
         --destructive-fill: rgba(255, 69, 58, 0.18);
@@ -294,13 +296,14 @@
       font-size: 15px; font-weight: 500; cursor: pointer;
     }
 
-    .reset-btn {
+    .save-btn, .reset-btn {
       min-height: 44px; padding: 10px 18px;
       border: none; border-radius: 999px;
-      background: var(--destructive-fill); color: var(--destructive);
       font-size: 15px; font-weight: 600;
     }
-    .reset-btn:active { filter: brightness(0.92); }
+    .save-btn { background: var(--accent-fill); color: var(--accent); }
+    .reset-btn { background: var(--destructive-fill); color: var(--destructive); }
+    .save-btn:active, .reset-btn:active { filter: brightness(0.92); }
 
     /* 横画面用ドロワーボタン（縦画面では非表示） */
     .drawer-btn { display: none; }
@@ -445,6 +448,7 @@
       </select>
     </label>
 
+    <button type="button" class="save-btn" id="save-btn">画像を保存</button>
     <button type="button" class="reset-btn" id="reset-btn">初期配置に戻す</button>
   </section>
 
@@ -711,10 +715,252 @@
       announce('初期配置に戻しました');
     });
 
+    /* ===== 配置図のPNG書き出し =====
+       画面の台（.wood-rail / #table-canvas）の寸法比・意匠を 2000×1080 の
+       座標系で描き直す。ラックや操作UIは含めない。球の色・文字色は
+       CSS変数と計算済みスタイルから読むので、色表をJS側に二重に持たない */
+    function drawLayoutImage() {
+      const margin = 48; // ポケットのはみ出しと台の影の分
+      const rail = { x: margin, y: margin, w: 2000, h: 1080 }; // .wood-rail の 50:27
+      const cloth = { x: margin + 80, y: margin + 80, w: 1840, h: 920 }; // padding 4%
+      const canvas = document.createElement('canvas');
+      canvas.width = rail.w + margin * 2;
+      canvas.height = rail.h + margin * 2;
+      const ctx = canvas.getContext('2d');
+      const circle = (x, y, r) => {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      };
+      const roundedRect = (rect, r) => {
+        ctx.beginPath();
+        ctx.moveTo(rect.x + r, rect.y);
+        ctx.arcTo(rect.x + rect.w, rect.y, rect.x + rect.w, rect.y + rect.h, r);
+        ctx.arcTo(rect.x + rect.w, rect.y + rect.h, rect.x, rect.y + rect.h, r);
+        ctx.arcTo(rect.x, rect.y + rect.h, rect.x, rect.y, r);
+        ctx.arcTo(rect.x, rect.y, rect.x + rect.w, rect.y, r);
+        ctx.closePath();
+      };
+      /* 内側の影（クッション影・木枠の陰影）。呼び出し側でクリップしておく */
+      const shadeEdges = (rect, depth, alpha) => {
+        const edge = (x0, y0, x1, y1, fx, fy, fw, fh) => {
+          const g = ctx.createLinearGradient(x0, y0, x1, y1);
+          g.addColorStop(0, `rgba(0, 0, 0, ${alpha})`);
+          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(fx, fy, fw, fh);
+        };
+        edge(rect.x, rect.y, rect.x, rect.y + depth,
+          rect.x, rect.y, rect.w, depth);
+        edge(rect.x, rect.y + rect.h, rect.x, rect.y + rect.h - depth,
+          rect.x, rect.y + rect.h - depth, rect.w, depth);
+        edge(rect.x, rect.y, rect.x + depth, rect.y,
+          rect.x, rect.y, depth, rect.h);
+        edge(rect.x + rect.w, rect.y, rect.x + rect.w - depth, rect.y,
+          rect.x + rect.w - depth, rect.y, depth, rect.h);
+      };
+
+      /* 背景は画面と同じ色 */
+      ctx.fillStyle = getComputedStyle(document.body).backgroundColor;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      /* 木枠：地色＋木目の縦縞＋内側の陰影 */
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+      ctx.shadowOffsetY = 12;
+      ctx.shadowBlur = 30;
+      roundedRect(rail, 28);
+      ctx.fillStyle = getComputedStyle(document.querySelector('.wood-rail')).backgroundColor;
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      roundedRect(rail, 28);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+      for (let x = rail.x; x < rail.x + rail.w; x += 28) {
+        ctx.fillRect(x, rail.y, 6, rail.h);
+      }
+      shadeEdges(rail, 36, 0.45);
+      ctx.restore();
+
+      /* ラシャ */
+      roundedRect(cloth, 6);
+      ctx.fillStyle = getComputedStyle(tableCanvas).backgroundColor;
+      ctx.fill();
+
+      /* ポケット（[x%, y%, 直径%] はCSSの .pocket 各クラスと同じ） */
+      const pockets = [
+        [-1, -1, 8.5], [50, -2.5, 7.5], [101, -1, 8.5],
+        [-1, 101, 8.5], [50, 102.5, 7.5], [101, 101, 8.5]
+      ];
+      for (const [px, py, pd] of pockets) {
+        const x = cloth.x + cloth.w * px / 100;
+        const y = cloth.y + cloth.h * py / 100;
+        const r = cloth.w * pd / 200;
+        const grad = ctx.createRadialGradient(x, y, r * 0.55, x, y, r);
+        grad.addColorStop(0, '#050505');
+        grad.addColorStop(0.85, '#0a0a0a');
+        grad.addColorStop(1, '#000000');
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+        ctx.shadowBlur = 8;
+        circle(x, y, r);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /* グリッド（現在の精度どおり）・スポット・クッション影 */
+      ctx.save();
+      roundedRect(cloth, 6);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const cols = 8 / gridStep, rows = 4 / gridStep;
+      for (let i = 0; i < cols; i++) {
+        const x = cloth.x + cloth.w * i / cols + 1;
+        ctx.moveTo(x, cloth.y);
+        ctx.lineTo(x, cloth.y + cloth.h);
+      }
+      for (let j = 0; j < rows; j++) {
+        const y = cloth.y + cloth.h * j / rows + 1;
+        ctx.moveTo(cloth.x, y);
+        ctx.lineTo(cloth.x + cloth.w, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      for (const px of [25, 75]) {
+        circle(cloth.x + cloth.w * px / 100, cloth.y + cloth.h / 2, 7);
+        ctx.fill();
+      }
+      shadeEdges(cloth, 28, 0.5);
+      ctx.restore();
+
+      /* 台上の球（DOM順＝画面の重なり順） */
+      const fontFamily = getComputedStyle(document.body).fontFamily;
+      for (const ball of tableCanvas.querySelectorAll('.ball')) {
+        const conf = ballConfigs[Number(ball.dataset.id)];
+        const style = getComputedStyle(ball);
+        const ballColor = style.getPropertyValue('--ball-color').trim();
+        const d = cloth.w * 0.055, r = d / 2; // .ball の width: 5.5%
+        const x = cloth.x + cloth.w * parseFloat(ball.style.left) / 100;
+        const y = cloth.y + cloth.h * parseFloat(ball.style.top) / 100;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        ctx.shadowOffsetX = d * 0.055;
+        ctx.shadowOffsetY = d * 0.055;
+        ctx.shadowBlur = d * 0.11;
+        circle(x, y, r);
+        ctx.fillStyle = conf.id >= 9 ? '#ffffff' : ballColor;
+        ctx.fill();
+        ctx.restore();
+        if (conf.id >= 9) {
+          /* ストライプ：白地に色帯（26%〜74%）＋白丸＋黒数字。
+             白丸の半径はCSSの radial-gradient 31%（最遠角基準）の換算 */
+          ctx.save();
+          circle(x, y, r);
+          ctx.clip();
+          ctx.fillStyle = ballColor;
+          ctx.fillRect(x - r, y - d * 0.24, d, d * 0.48);
+          circle(x, y, d * 0.219);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.restore();
+        }
+        if (conf.id === 8) { // .b-8 の枠線
+          circle(x, y, r - d * 0.014);
+          ctx.strokeStyle = '#444444';
+          ctx.lineWidth = d * 0.028;
+          ctx.stroke();
+        }
+        ctx.fillStyle = style.color;
+        ctx.font = `700 ${d * (conf.id >= 10 ? 0.355 : 0.473)}px ${fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(conf.text, x, y + d * 0.015);
+      }
+
+      /* ダイヤ（中心はクッションから画面の7px相当の位置） */
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = '#ffffff';
+      const diamond = (x, y) => {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 10);
+        ctx.lineTo(x + 10, y);
+        ctx.lineTo(x, y + 10);
+        ctx.lineTo(x - 10, y);
+        ctx.closePath();
+        ctx.fill();
+      };
+      const off = 20;
+      for (let i = 1; i < 8; i++) {
+        const x = cloth.x + cloth.w * i / 8;
+        diamond(x, cloth.y - off);
+        diamond(x, cloth.y + cloth.h + off);
+      }
+      for (let i = 1; i < 4; i++) {
+        const y = cloth.y + cloth.h * i / 4;
+        diamond(cloth.x - off, y);
+        diamond(cloth.x + cloth.w + off, y);
+      }
+      ctx.restore();
+
+      return canvas;
+    }
+
+    function downloadImage(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      announce('配置図の画像をダウンロードしました');
+    }
+
+    function saveLayoutImage() {
+      /* 共有シートはユーザー操作の直後でないと開けないため、
+         画像生成から共有呼び出しまで同期的に行う */
+      let blob;
+      try {
+        const dataUrl = drawLayoutImage().toDataURL('image/png');
+        const bytes = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+        const data = new Uint8Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) data[i] = bytes.charCodeAt(i);
+        blob = new Blob([data], { type: 'image/png' });
+      } catch {
+        announce('画像を作成できませんでした');
+        return;
+      }
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const filename = 'billiards-layout-' +
+        `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
+        `-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.png`;
+      /* iPhone等では共有シートから「画像を保存」で写真へ保存できる。
+         ファイル共有が使えない環境ではダウンロードにフォールバック */
+      if (navigator.canShare) {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'ビリヤード配置図' })
+            .then(() => announce('画像の共有が完了しました'))
+            .catch(err => {
+              if (err.name !== 'AbortError') downloadImage(blob, filename);
+            });
+          return;
+        }
+      }
+      downloadImage(blob, filename);
+    }
+
+    document.getElementById('save-btn').addEventListener('click', saveLayoutImage);
+
     createDiamonds();
     resetToDefault();
   </script>
-
 <script>
   // PWA: オフライン対応・更新通知・保存の永続化（公開版のみ。Space/file://では何もしない）
   (function () {
