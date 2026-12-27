@@ -34,7 +34,10 @@
       --destructive: #c81e1e;
       --destructive-fill: rgba(255, 59, 48, 0.12);
       --shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
-      --table-w: min(94vw, calc((100dvh - 250px) * (50 / 27)), 720px);
+      /* 高さはJS実測の--app-height基準（syncAppHeight参照）。
+         iOSホーム画面起動時に100dvhが画面高より小さく報告され、
+         台が縮んで下部に空白が出ることがあるため */
+      --table-w: min(94vw, calc((var(--app-height, 100dvh) - 250px) * (50 / 27)), 720px);
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -60,7 +63,7 @@
     html, body { margin: 0; padding: 0; }
 
     body {
-      min-height: 100dvh;
+      min-height: var(--app-height, 100dvh);
       padding:
         max(10px, env(safe-area-inset-top))
         max(10px, env(safe-area-inset-right))
@@ -320,7 +323,7 @@
 
       .wood-rail {
         --avail-w: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
-        --avail-h: calc(100dvh - env(safe-area-inset-top)
+        --avail-h: calc(var(--app-height, 100dvh) - env(safe-area-inset-top)
           - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) - 16px);
         width: min(var(--avail-w), calc(var(--avail-h) * (50 / 27)));
         margin: auto;
@@ -347,7 +350,7 @@
 
       .panel {
         position: absolute; top: 50%; z-index: 20;
-        max-height: calc(100dvh - 16px); overflow-y: auto;
+        max-height: calc(var(--app-height, 100dvh) - 16px); overflow-y: auto;
         visibility: hidden;
         transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0.3s;
       }
@@ -455,6 +458,54 @@
   <p class="sr-only" id="status" aria-live="polite"></p>
 
   <script>
+    /* ===== 画面高の実測補正 =====
+       iOSホーム画面（standalone）起動時は、100dvh / innerHeight が
+       ステータスバー＋ホームインジケータ分（実測約106pt）小さく
+       報告されることがあり、台が縮んで下部に空白が出る。
+       iOS standaloneで全画面幅のときは、現在の向きの物理画面寸法が
+       本当の高さなので、innerHeightより大きければそちらを使う。
+       iframe内（Muse Space等、--bottom-paddingの確保領域がある環境）
+       では補正せずinnerHeightのままにし、従来のレイアウトを保つ。
+       起動直後は値が落ち着くまで複数タイミングで再同期する */
+    function syncAppHeight() {
+      let h = window.innerHeight;
+      const standalone = window.navigator.standalone === true ||
+        (window.matchMedia &&
+          window.matchMedia('(display-mode: standalone)').matches);
+      const ios = /iPhone|iPad|iPod/.test(window.navigator.userAgent) ||
+        (window.navigator.platform === 'MacIntel' &&
+          window.navigator.maxTouchPoints > 1);
+      if (standalone && ios && window.self === window.top && window.screen) {
+        const portrait = window.innerWidth <= window.innerHeight;
+        const screenW = portrait
+          ? Math.min(window.screen.width, window.screen.height)
+          : Math.max(window.screen.width, window.screen.height);
+        const screenH = portrait
+          ? Math.max(window.screen.width, window.screen.height)
+          : Math.min(window.screen.width, window.screen.height);
+        if (Math.abs(window.innerWidth - screenW) <= 2 && screenH > h) {
+          h = screenH;
+        }
+      }
+      document.documentElement.style.setProperty('--app-height', `${h}px`);
+    }
+    syncAppHeight();
+    window.addEventListener('resize', syncAppHeight);
+    window.addEventListener('pageshow', syncAppHeight);
+    window.addEventListener('orientationchange', () => {
+      syncAppHeight();
+      setTimeout(syncAppHeight, 60);
+      setTimeout(syncAppHeight, 300);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncAppHeight);
+    }
+    requestAnimationFrame(() => {
+      syncAppHeight();
+      requestAnimationFrame(syncAppHeight);
+    });
+    setTimeout(syncAppHeight, 300);
+
     const tableCanvas = document.getElementById('table-canvas');
     const gridOverlay = document.getElementById('grid-overlay');
     const ballRack = document.getElementById('ball-rack');
