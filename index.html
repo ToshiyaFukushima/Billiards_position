@@ -34,9 +34,8 @@
       --destructive: #c81e1e;
       --destructive-fill: rgba(255, 59, 48, 0.12);
       --shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
-      /* 高さはJS実測の--app-height基準（syncAppHeight参照）。
-         iOSホーム画面起動時に100dvhが画面高より小さく報告され、
-         台が縮んで下部に空白が出ることがあるため */
+      /* 高さはJS実測の--app-height（= innerHeight）基準。
+         物理画面高ではない点に注意（syncAppHeight参照） */
       --table-w: min(94vw, calc((var(--app-height, 100dvh) - 250px) * (50 / 27)), 720px);
     }
     @media (prefers-color-scheme: dark) {
@@ -458,53 +457,35 @@
   <p class="sr-only" id="status" aria-live="polite"></p>
 
   <script>
-    /* ===== 画面高の実測補正 =====
-       iOSホーム画面（standalone）起動時は、100dvh / innerHeight が
-       ステータスバー＋ホームインジケータ分（実測約106pt）小さく
-       報告されることがあり、台が縮んで下部に空白が出る。
-       iOS standaloneで全画面幅のときは、現在の向きの物理画面寸法が
-       本当の高さなので、innerHeightより大きければそちらを使う。
-       iframe内（Muse Space等、--bottom-paddingの確保領域がある環境）
-       では補正せずinnerHeightのままにし、従来のレイアウトを保つ。
-       起動直後は値が落ち着くまで複数タイミングで再同期する */
+    /* ===== 利用可能高さの実測 =====
+       apple-mobile-web-app-status-bar-style=default のため、iOS
+       ホーム画面（standalone）では表示領域はステータスバーの下から
+       始まる。つまり利用可能高さは物理画面高よりステータスバー分
+       （約59〜62pt）小さく、それを正しく表すのが innerHeight。
+       以前は物理画面高まで補正していたため、その分だけ過剰になり
+       下部が見切れる／余分にスクロールする状態だった（撤廃済み）。
+       black-translucent化すれば物理画面高が正しくなるが、ステータス
+       バー文字が白固定でライト背景では読めず、既存のホーム画面
+       アイコンにも再追加なしでは反映されないため採用しない。
+       100dvhの冷間起動時の過小報告に引きずられないよう、CSSの
+       100dvhではなく実測 innerHeight を --app-height に入れる。
+       起動直後や回転直後は値が落ち着くまで遅延再同期する
+       （resizeが発火しないまま値だけ変わる場合の保険）。
+       iframe内（Muse Space等）でも innerHeight がそのまま
+       表示領域の高さなので、従来レイアウトのままになる */
     function syncAppHeight() {
-      let h = window.innerHeight;
-      const standalone = window.navigator.standalone === true ||
-        (window.matchMedia &&
-          window.matchMedia('(display-mode: standalone)').matches);
-      const ios = /iPhone|iPad|iPod/.test(window.navigator.userAgent) ||
-        (window.navigator.platform === 'MacIntel' &&
-          window.navigator.maxTouchPoints > 1);
-      if (standalone && ios && window.self === window.top && window.screen) {
-        const portrait = window.innerWidth <= window.innerHeight;
-        const screenW = portrait
-          ? Math.min(window.screen.width, window.screen.height)
-          : Math.max(window.screen.width, window.screen.height);
-        const screenH = portrait
-          ? Math.max(window.screen.width, window.screen.height)
-          : Math.min(window.screen.width, window.screen.height);
-        if (Math.abs(window.innerWidth - screenW) <= 2 && screenH > h) {
-          h = screenH;
-        }
-      }
-      document.documentElement.style.setProperty('--app-height', `${h}px`);
+      document.documentElement.style.setProperty(
+        '--app-height', `${window.innerHeight}px`);
     }
     syncAppHeight();
     window.addEventListener('resize', syncAppHeight);
     window.addEventListener('pageshow', syncAppHeight);
     window.addEventListener('orientationchange', () => {
-      syncAppHeight();
-      setTimeout(syncAppHeight, 60);
       setTimeout(syncAppHeight, 300);
     });
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncAppHeight);
-    }
-    requestAnimationFrame(() => {
-      syncAppHeight();
-      requestAnimationFrame(syncAppHeight);
-    });
+    requestAnimationFrame(syncAppHeight);
     setTimeout(syncAppHeight, 300);
+    setTimeout(syncAppHeight, 1000);
 
     const tableCanvas = document.getElementById('table-canvas');
     const gridOverlay = document.getElementById('grid-overlay');
