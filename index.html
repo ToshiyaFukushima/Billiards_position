@@ -24,7 +24,10 @@
       --label: #000000;
       --secondary-label: #3c3c43;       /* 濃いめに寄せてコントラスト確保 */
       --separator: rgba(60, 60, 67, 0.18);
-      --material: rgba(255, 255, 255, 0.72);
+      /* 不透明（backdrop-filterなし）: iOS standaloneで回転後、
+         backdrop-filter付き要素のボタン判定がステータスバー分ずれるため。
+         色は従来の半透明マテリアルが--bg上で合成されていた色に合わせた */
+      --material: #fbfbfd;
       --material-border: rgba(60, 60, 67, 0.14);
       --fill: rgba(120, 120, 128, 0.12);        /* tertiarySystemFill 相当 */
       --fill-strong: rgba(120, 120, 128, 0.2);
@@ -44,7 +47,7 @@
         --label: #ffffff;
         --secondary-label: #c7c7cc;
         --separator: rgba(84, 84, 88, 0.4);
-        --material: rgba(28, 28, 30, 0.72);
+        --material: #141416;
         --material-border: rgba(84, 84, 88, 0.45);
         --fill: rgba(120, 120, 128, 0.24);
         --fill-strong: rgba(120, 120, 128, 0.36);
@@ -213,12 +216,10 @@
     /* 2桁の数字（10〜15）は白丸に収まるよう小さく */
     .ball.is-two-digit { font-size: 0.55rem; font-size: 1.95cqw; }
 
-    /* ===== 操作部（半透明マテリアル） ===== */
+    /* ===== 操作部（不透明マテリアル） ===== */
     .panel {
       width: var(--table-w);
       background: var(--material);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      backdrop-filter: blur(20px) saturate(180%);
       border: 0.5px solid var(--material-border);
       border-radius: 20px;
       box-shadow: var(--shadow);
@@ -335,8 +336,6 @@
         z-index: 30; min-width: 44px; min-height: 44px;
         padding: 10px 12px;
         background: var(--material);
-        -webkit-backdrop-filter: blur(20px) saturate(180%);
-        backdrop-filter: blur(20px) saturate(180%);
         border: 0.5px solid var(--material-border);
         border-radius: 999px; box-shadow: var(--shadow);
         color: var(--label); font-size: 14px; font-weight: 600;
@@ -1013,12 +1012,12 @@
       bar.type = 'button';
       bar.textContent = '新しいバージョンがあります。タップして更新';
       bar.setAttribute('style',
-        'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));' +
+        'position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));' +
         'transform:translateX(-50%);z-index:2147483647;min-height:44px;' +
         'padding:10px 18px;border:0;border-radius:999px;cursor:pointer;' +
-        'background:rgba(28,28,30,.92);color:#fff;font:600 15px -apple-system,' +
+        'background:#1c1c1e;color:#fff;font:600 15px -apple-system,' +
         'BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 24px rgba(0,0,0,.35);' +
-        '-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)');
+        '');
       bar.addEventListener('click', function () { location.reload(); });
       document.body.appendChild(bar);
     }
