@@ -299,6 +299,28 @@
       font-size: 15px; font-weight: 500; cursor: pointer;
     }
 
+    /* 言語セレクタ（segmented） */
+    .lang-row {
+      flex-basis: 100%;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; min-height: 44px; padding: 2px;
+    }
+    .lang-label { font-size: 15px; font-weight: 500; white-space: nowrap; }
+    .lang-switch {
+      display: flex; gap: 2px; padding: 2px;
+      background: var(--fill); border-radius: 10px;
+    }
+    .lang-switch button {
+      min-height: 44px; padding: 6px 12px;
+      border: none; border-radius: 8px; background: transparent;
+      color: var(--secondary-label); font-size: 14px; font-weight: 500;
+      white-space: nowrap;
+    }
+    .lang-switch button[aria-pressed="true"] {
+      background: var(--material); color: var(--label); font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    }
+
     .save-btn, .reset-btn {
       min-height: 44px; padding: 10px 18px;
       border: none; border-radius: 999px;
@@ -375,6 +397,11 @@
       #controls-panel .select-label { justify-content: space-between; }
       #controls-panel .select-label span { flex-shrink: 0; white-space: nowrap; }
       #controls-panel select { flex: 1; min-width: 0; }
+      /* ドロワーは幅228px固定なので、言語セレクタは縦積みにして収める */
+      #controls-panel .lang-row { flex-direction: column; align-items: stretch; gap: 6px; }
+      #controls-panel .lang-switch button { flex: 1; padding: 6px 4px; }
+      /* 英語の精度選択肢は長いので少し小さくして収める */
+      html[lang="en"] #controls-panel .select-label select { font-size: 13px; padding-left: 8px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -387,16 +414,16 @@
 </head>
 <body>
 
-  <h1 class="sr-only">ビリヤード配置エディタ</h1>
+  <h1 class="sr-only" data-i18n="appTitle">ビリヤード配置エディタ</h1>
 
   <!-- 横画面用ドロワーボタン -->
   <button type="button" class="drawer-btn" id="btn-toggle-rack"
           aria-expanded="false" aria-controls="rack-panel">
-    ラック<span class="chevron" aria-hidden="true">›</span>
+    <span data-i18n="rack">ラック</span><span class="chevron" aria-hidden="true">›</span>
   </button>
   <button type="button" class="drawer-btn" id="btn-toggle-controls"
           aria-expanded="false" aria-controls="controls-panel">
-    <span class="chevron" aria-hidden="true">‹</span>設定
+    <span class="chevron" aria-hidden="true">‹</span><span data-i18n="settings">設定</span>
   </button>
 
   <div class="wood-rail">
@@ -421,36 +448,45 @@
   <!-- ボールラックパネル -->
   <section class="panel" id="rack-panel" aria-label="ボールラック">
     <div class="panel-header">
-      <span class="panel-title">ラック</span>
+      <span class="panel-title" data-i18n="rack">ラック</span>
       <button type="button" class="close-btn" data-close="rack" aria-label="ラックを閉じる">✕</button>
     </div>
-    <div class="rack-title">ボールラック</div>
+    <div class="rack-title" data-i18n="ballRack">ボールラック</div>
     <div id="ball-rack"></div>
   </section>
 
   <!-- 設定パネル -->
   <section class="panel controls" id="controls-panel" aria-label="設定・操作">
     <div class="panel-header">
-      <span class="panel-title">設定・操作</span>
+      <span class="panel-title" data-i18n="settingsPanel">設定・操作</span>
       <button type="button" class="close-btn" data-close="controls" aria-label="設定を閉じる">✕</button>
     </div>
 
+    <div class="lang-row">
+      <span class="lang-label" data-i18n="language">言語</span>
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="言語">
+        <button type="button" data-lang="ja" aria-pressed="true">日本語</button>
+        <button type="button" data-lang="en" aria-pressed="false">English</button>
+        <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </div>
+
     <label class="toggle-label">
-      <span>グリッド吸着</span>
+      <span data-i18n="gridSnap">グリッド吸着</span>
       <input type="checkbox" id="snap-toggle">
     </label>
 
     <label class="select-label">
-      <span>精度</span>
+      <span data-i18n="precision">精度</span>
       <select id="grid-density">
-        <option value="1">1ダイヤ (8×4)</option>
-        <option value="0.5" selected>0.5ダイヤ (16×8)</option>
-        <option value="0.25">0.25ダイヤ (32×16)</option>
+        <option value="1" data-i18n="precision1">1ダイヤ (8×4)</option>
+        <option value="0.5" selected data-i18n="precision05">0.5ダイヤ (16×8)</option>
+        <option value="0.25" data-i18n="precision025">0.25ダイヤ (32×16)</option>
       </select>
     </label>
 
-    <button type="button" class="save-btn" id="save-btn">画像を保存</button>
-    <button type="button" class="reset-btn" id="reset-btn">初期配置に戻す</button>
+    <button type="button" class="save-btn" id="save-btn" data-i18n="saveImage">画像を保存</button>
+    <button type="button" class="reset-btn" id="reset-btn" data-i18n="reset">初期配置に戻す</button>
   </section>
 
   <p class="sr-only" id="status" aria-live="polite"></p>
@@ -504,6 +540,171 @@
       }
     };
 
+    /* ===== 多言語（チェスクロックと同じ型） =====
+       全UI文言は I18N 辞書 + t() 経由で引く。t() は {placeholder} 置換に
+       対応し、現在言語にキーが無ければ ja にフォールバックする。
+       言語選択は localStorage に保存し、読み書きは try/catch で囲む
+       （保存できない環境でも通常動作する） */
+    const I18N = {
+      ja: {
+        appTitle: 'ビリヤード配置エディタ',
+        rack: 'ラック',
+        ballRack: 'ボールラック',
+        closeRack: 'ラックを閉じる',
+        settings: '設定',
+        settingsPanel: '設定・操作',
+        closeSettings: '設定を閉じる',
+        tableLabel: 'ビリヤード台。球をドラッグして配置できます。台の外へ大きく引くとラックに戻ります。',
+        language: '言語',
+        gridSnap: 'グリッド吸着',
+        precision: '精度',
+        precision1: '1ダイヤ (8×4)',
+        precision05: '0.5ダイヤ (16×8)',
+        precision025: '0.25ダイヤ (32×16)',
+        saveImage: '画像を保存',
+        reset: '初期配置に戻す',
+        cueBall: '手球',
+        ballNumber: '{n}番ボール',
+        cueBallText: '手',
+        ballLabel: '{name}。左から{x}ダイヤ、上から{y}ダイヤ。ドラッグ、または矢印キーで移動、Deleteキーでラックへ戻す',
+        rackAddLabel: '{name}を台の中央に追加',
+        addedToTable: '{name}を台の中央に追加しました',
+        returnedToRack: '{name}をラックに戻しました',
+        snapOn: 'グリッド吸着をオンにしました',
+        snapOff: 'グリッド吸着をオフにしました',
+        precisionSet: '精度を{label}にしました',
+        resetDone: '初期配置に戻しました',
+        imageDownloaded: '配置図の画像をダウンロードしました',
+        imageFailed: '画像を作成できませんでした',
+        imageShared: '画像の共有が完了しました',
+        shareTitle: 'ビリヤード配置図'
+      },
+      en: {
+        appTitle: 'Billiards Layout Editor',
+        rack: 'Rack',
+        ballRack: 'Ball Rack',
+        closeRack: 'Close rack',
+        settings: 'Settings',
+        settingsPanel: 'Settings & Controls',
+        closeSettings: 'Close settings',
+        tableLabel: 'Billiards table. Drag balls to position them. Drag a ball far off the table to return it to the rack.',
+        language: 'Language',
+        gridSnap: 'Grid snap',
+        precision: 'Precision',
+        precision1: '1 diamond (8×4)',
+        precision05: '0.5 diamond (16×8)',
+        precision025: '0.25 diamond (32×16)',
+        saveImage: 'Save image',
+        reset: 'Reset layout',
+        cueBall: 'Cue ball',
+        ballNumber: 'Ball {n}',
+        cueBallText: '',
+        ballLabel: '{name}. {x} diamonds from the left, {y} diamonds from the top. Drag, or move with the arrow keys; press Delete to return it to the rack.',
+        rackAddLabel: 'Add {name} to the center of the table',
+        addedToTable: 'Added {name} to the center of the table',
+        returnedToRack: 'Returned {name} to the rack',
+        snapOn: 'Grid snap turned on',
+        snapOff: 'Grid snap turned off',
+        precisionSet: 'Precision set to {label}',
+        resetDone: 'Layout reset to the initial position',
+        imageDownloaded: 'Layout image downloaded',
+        imageFailed: 'Could not create the image',
+        imageShared: 'Image shared',
+        shareTitle: 'Billiards layout'
+      },
+      zh: {
+        appTitle: '台球布局编辑器',
+        rack: '球架',
+        ballRack: '球架',
+        closeRack: '关闭球架',
+        settings: '设置',
+        settingsPanel: '设置与操作',
+        closeSettings: '关闭设置',
+        tableLabel: '台球桌。拖动球进行摆放。将球大幅拖出台面即可放回球架。',
+        language: '语言',
+        gridSnap: '网格吸附',
+        precision: '精度',
+        precision1: '1钻 (8×4)',
+        precision05: '0.5钻 (16×8)',
+        precision025: '0.25钻 (32×16)',
+        saveImage: '保存图片',
+        reset: '恢复初始布局',
+        cueBall: '主球',
+        ballNumber: '{n}号球',
+        cueBallText: '',
+        ballLabel: '{name}。距左侧{x}钻，距顶部{y}钻。拖动或使用方向键移动，按Delete键放回球架。',
+        rackAddLabel: '将{name}添加到台面中央',
+        addedToTable: '已将{name}添加到台面中央',
+        returnedToRack: '已将{name}放回球架',
+        snapOn: '已开启网格吸附',
+        snapOff: '已关闭网格吸附',
+        precisionSet: '精度已设为{label}',
+        resetDone: '已恢复初始布局',
+        imageDownloaded: '布局图已下载',
+        imageFailed: '无法创建图片',
+        imageShared: '图片分享完成',
+        shareTitle: '台球布局图'
+      }
+    };
+
+    const LANG_KEY = 'billiards-position:lang';
+    let currentLang = 'ja';
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'ja' || saved === 'en' || saved === 'zh') currentLang = saved;
+    } catch { /* 保存を読めない環境では既定の日本語 */ }
+
+    function t(key, vars) {
+      let s = (I18N[currentLang] && I18N[currentLang][key]) ?? I18N.ja[key] ?? key;
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          s = s.replaceAll(`{${k}}`, String(v));
+        }
+      }
+      return s;
+    }
+
+    const langSwitch = document.getElementById('lang-switch');
+    const langButtons = langSwitch.querySelectorAll('button');
+
+    /* 言語を即時反映する。静的文言・aria-label の差し替えに加え、台上の球
+       （文字と座標読み出し）とラックも現在の言語で描き直す。
+       球の位置・配置状態は変えない */
+    function applyLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+      document.title = t('appTitle');
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      tableCanvas.setAttribute('aria-label', t('tableLabel'));
+      panels.rack.panel.setAttribute('aria-label', t('ballRack'));
+      panels.controls.panel.setAttribute('aria-label', t('settingsPanel'));
+      document.querySelector('[data-close="rack"]')
+        .setAttribute('aria-label', t('closeRack'));
+      document.querySelector('[data-close="controls"]')
+        .setAttribute('aria-label', t('closeSettings'));
+      langSwitch.setAttribute('aria-label', t('language'));
+      langButtons.forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
+      });
+      document.querySelectorAll('#table-canvas .ball').forEach(ball => {
+        ball.textContent = ballText(Number(ball.dataset.id));
+        applyPosition(ball, parseFloat(ball.style.left), parseFloat(ball.style.top));
+      });
+      renderRack();
+    }
+
+    function setLanguage(lang) {
+      applyLanguage(lang);
+      try {
+        localStorage.setItem(LANG_KEY, lang);
+      } catch { /* 保存できなくても切替自体は有効 */ }
+    }
+    langButtons.forEach(btn => {
+      btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+    });
+
     let activeBall = null;
     let activePointerId = null;
     let isSnapEnabled = false;
@@ -511,14 +712,19 @@
     let rAFId = null;
     let targetPos = { x: 0, y: 0, rawX: 0, rawY: 0 };
 
-    /* 手球（0）と1〜15番。text/name/class は id から一意に決まるので生成する。
+    /* 手球（0）と1〜15番。class は id から一意に決まるので生成する。
+       球の文字と名前は現在の言語から引く（ballText / ballName）。
        9〜15番はストライプ、10〜15番は2桁表示 */
     const ballConfigs = Array.from({ length: 16 }, (_, id) => ({
       id,
-      text: id === 0 ? '手' : String(id),
-      name: id === 0 ? '手球' : `${id}番ボール`,
       class: `b-${id}${id >= 9 ? ' is-stripe' : ''}${id >= 10 ? ' is-two-digit' : ''}`
     }));
+
+    /* 手球の文字は言語依存（ja のみ「手」、en/zh は実物の手球どおり無地） */
+    function ballText(id) { return id === 0 ? t('cueBallText') : String(id); }
+    function ballName(id) {
+      return id === 0 ? t('cueBall') : t('ballNumber', { n: id });
+    }
 
     function announce(message) { statusEl.textContent = message; }
 
@@ -577,8 +783,11 @@
     }
 
     function ballLabel(conf, x, y) {
-      return `${conf.name}。左から${(x / 12.5).toFixed(2)}ダイヤ、` +
-        `上から${(y / 25).toFixed(2)}ダイヤ。ドラッグ、または矢印キーで移動、Deleteキーでラックへ戻す`;
+      return t('ballLabel', {
+        name: ballName(conf.id),
+        x: (x / 12.5).toFixed(2),
+        y: (y / 25).toFixed(2)
+      });
     }
 
     function applyPosition(ball, x, y) {
@@ -593,7 +802,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `${baseClass} ${conf.class}`;
-      btn.textContent = conf.text;
+      btn.textContent = ballText(conf.id);
       return btn;
     }
 
@@ -624,10 +833,11 @@
       for (const conf of ballConfigs) {
         if (document.getElementById(`ball-${conf.id}`)) continue;
         const rackBall = createBallButton(conf, 'rack-ball');
-        rackBall.setAttribute('aria-label', `${conf.name}を台の中央に追加`);
+        rackBall.setAttribute('aria-label',
+          t('rackAddLabel', { name: ballName(conf.id) }));
         rackBall.addEventListener('click', () => {
           spawnBallOnTable(conf.id, 50, 50);
-          announce(`${conf.name}を台の中央に追加しました`);
+          announce(t('addedToTable', { name: ballName(conf.id) }));
         });
         ballRack.appendChild(rackBall);
       }
@@ -637,7 +847,7 @@
       const conf = ballConfigs[Number(ball.dataset.id)];
       ball.remove();
       renderRack();
-      announce(`${conf.name}をラックに戻しました`);
+      announce(t('returnedToRack', { name: ballName(conf.id) }));
     }
 
     function resetToDefault() {
@@ -731,19 +941,21 @@
 
     snapToggle.addEventListener('change', () => {
       isSnapEnabled = snapToggle.checked;
-      announce(isSnapEnabled ? 'グリッド吸着をオンにしました' : 'グリッド吸着をオフにしました');
+      announce(t(isSnapEnabled ? 'snapOn' : 'snapOff'));
     });
 
     densitySelect.addEventListener('change', () => {
       gridStep = parseFloat(densitySelect.value);
       gridOverlay.style.backgroundSize =
         `calc(100% / ${8 / gridStep}) calc(100% / ${4 / gridStep})`;
-      announce(`精度を${densitySelect.options[densitySelect.selectedIndex].text}にしました`);
+      announce(t('precisionSet', {
+        label: densitySelect.options[densitySelect.selectedIndex].text
+      }));
     });
 
     document.getElementById('reset-btn').addEventListener('click', () => {
       resetToDefault();
-      announce('初期配置に戻しました');
+      announce(t('resetDone'));
     });
 
     /* ===== 配置図のPNG書き出し =====
@@ -907,7 +1119,7 @@
         ctx.font = `700 ${d * (conf.id >= 10 ? 0.355 : 0.473)}px ${fontFamily}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(conf.text, x, y + d * 0.015);
+        ctx.fillText(ballText(conf.id), x, y + d * 0.015);
       }
 
       /* ダイヤ（中心はクッションから画面の7px相当の位置） */
@@ -949,7 +1161,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      announce('配置図の画像をダウンロードしました');
+      announce(t('imageDownloaded'));
     }
 
     function saveLayoutImage() {
@@ -963,7 +1175,7 @@
         for (let i = 0; i < bytes.length; i++) data[i] = bytes.charCodeAt(i);
         blob = new Blob([data], { type: 'image/png' });
       } catch {
-        announce('画像を作成できませんでした');
+        announce(t('imageFailed'));
         return;
       }
       const now = new Date();
@@ -976,8 +1188,8 @@
       if (navigator.canShare) {
         const file = new File([blob], filename, { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: 'ビリヤード配置図' })
-            .then(() => announce('画像の共有が完了しました'))
+          navigator.share({ files: [file], title: t('shareTitle') })
+            .then(() => announce(t('imageShared')))
             .catch(err => {
               if (err.name !== 'AbortError') downloadImage(blob, filename);
             });
@@ -989,6 +1201,7 @@
 
     document.getElementById('save-btn').addEventListener('click', saveLayoutImage);
 
+    applyLanguage(currentLang);
     createDiamonds();
     resetToDefault();
   </script>
